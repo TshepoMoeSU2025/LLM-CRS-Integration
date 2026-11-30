@@ -1,0 +1,16 @@
+#!/bin/bash
+#PBS -N rdrr_gsmoke
+#PBS -l select=1:ncpus=4:mem=32GB:ngpus=1:Qlist=ee
+#PBS -l walltime=12:00:00
+#PBS -j oe
+#PBS -o rdrr_gemma_smoke.log
+cd $PBS_O_WORKDIR
+source $HOME/venv_crs/bin/activate
+export HF_HOME=$HOME/hf_cache
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+sleep 0
+export CUDA_VISIBLE_DEVICES=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits | sort -t, -k2 -n | head -1 | cut -d, -f1)
+echo "using GPU $CUDA_VISIBLE_DEVICES"
+nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
+# smoke test: 2 instances
+python rdrr_hpc.py --data-dir $HOME/crs_data_redial --out-dir $HOME/crs_out/rdrr_gemma_smoke --model google/gemma-2-9b-it --n-run 2 --tag-suffix _smoke

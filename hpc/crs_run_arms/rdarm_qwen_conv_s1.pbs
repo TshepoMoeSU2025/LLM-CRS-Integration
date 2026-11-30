@@ -1,0 +1,16 @@
+#!/bin/bash
+#PBS -N ra_qc1
+#PBS -l select=1:ncpus=4:mem=32GB:ngpus=1:Qlist=ee:host=comp054
+#PBS -l walltime=12:00:00
+#PBS -j oe
+#PBS -o rdarm_qwen_conv_s1.log
+cd $PBS_O_WORKDIR
+source $HOME/venv_crs/bin/activate
+export HF_HOME=$HOME/hf_cache
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+sleep 60
+export CUDA_VISIBLE_DEVICES=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits | sort -t, -k2 -n | head -1 | cut -d, -f1)
+echo "using GPU $CUDA_VISIBLE_DEVICES"
+nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
+# ReDial held-out per-candidate scoring, Qwen/Qwen2.5-7B-Instruct, arm=conv, part 1 of 2 (0-based). Resumable: if killed, just qsub again (once).
+python rdrr_arms.py --data-dir $HOME/crs_data_redial --out-dir $HOME/crs_out/rdarm_qwen_conv_s1 --model Qwen/Qwen2.5-7B-Instruct --model-path $HOME/qwen_local/Qwen2.5-7B-Instruct --arm conv --shard 1/2 --tag-suffix _s1of2

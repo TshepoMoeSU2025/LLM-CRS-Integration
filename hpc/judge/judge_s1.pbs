@@ -1,0 +1,17 @@
+#!/bin/bash
+#PBS -N judge_s1
+#PBS -l select=1:ncpus=4:mem=32GB:ngpus=1:Qlist=ee:host=comp050
+#PBS -l walltime=06:00:00
+#PBS -j oe
+#PBS -o judge_s1.log
+cd $PBS_O_WORKDIR
+source $HOME/venv_crs/bin/activate
+export HF_HOME=$HOME/hf_cache
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+hostname
+sleep 240
+export CUDA_VISIBLE_DEVICES=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits | sort -t, -k2 -n | head -1 | cut -d, -f1)
+echo "using GPU $CUDA_VISIBLE_DEVICES"
+nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
+# CoRE-lite judging, shard 1. Resumable: if killed, just qsub again (once).
+python judge.py --data-dir . --out-dir $HOME/crs_out/judge --shard 1

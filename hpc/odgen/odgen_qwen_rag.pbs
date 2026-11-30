@@ -1,0 +1,15 @@
+#!/bin/bash
+#PBS -N og_qwenrag
+#PBS -l select=1:ncpus=4:mem=32GB:ngpus=1:Qlist=ee
+#PBS -l walltime=04:00:00
+#PBS -j oe
+#PBS -o odgen_qwen_rag.log
+cd $PBS_O_WORKDIR
+source $HOME/venv_crs/bin/activate
+export HF_HOME=$HOME/hf_cache
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export CUDA_VISIBLE_DEVICES=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits | sort -t, -k2 -n | head -1 | cut -d, -f1)
+echo "using GPU $CUDA_VISIBLE_DEVICES"
+nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
+# OpenDialKG response generation for BLEU / Distinct-n, condition qwen_rag. Resumable: if killed, just qsub again (once).
+python odgen.py --data-dir . --out-dir $HOME/crs_out/odgen_qwen_rag --condition qwen_rag

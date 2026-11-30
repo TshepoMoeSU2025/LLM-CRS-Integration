@@ -1,0 +1,15 @@
+#!/bin/bash
+#PBS -N rp100_2
+#PBS -l select=1:ncpus=4:mem=32GB:ngpus=1:Qlist=ee
+#PBS -l walltime=12:00:00
+#PBS -j oe
+#PBS -o rdpool100_s2.log
+cd $PBS_O_WORKDIR
+source $HOME/venv_crs/bin/activate
+export HF_HOME=$HOME/hf_cache
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export CUDA_VISIBLE_DEVICES=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits | sort -t, -k2 -n | head -1 | cut -d, -f1)
+echo "using GPU $CUDA_VISIBLE_DEVICES"
+nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
+# ReDial per-candidate scoring, google/gemma-2-9b-it, conversation only, pool 100, final-500 instances with the target in the 100-pool, part 2 of 6 (0-based). Resumable: if killed, just qsub again (once).
+python rdrr_pool.py --data-dir $HOME/crs_data_redial --out-dir $HOME/crs_out/rdpool100_s2 --model google/gemma-2-9b-it --pool-size 100 --shard 2/6 --tag-suffix _s2of6

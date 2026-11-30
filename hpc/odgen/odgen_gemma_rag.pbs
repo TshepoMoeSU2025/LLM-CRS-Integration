@@ -1,0 +1,17 @@
+#!/bin/bash
+#PBS -N og_gemmarag
+#PBS -l select=1:ncpus=4:mem=32GB:ngpus=1:Qlist=ee:host=comp048
+#PBS -l walltime=04:00:00
+#PBS -j oe
+#PBS -o odgen_gemma_rag.log
+cd $PBS_O_WORKDIR
+source $HOME/venv_crs/bin/activate
+export HF_HOME=$HOME/hf_cache
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+hostname
+sleep 0
+export CUDA_VISIBLE_DEVICES=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits | sort -t, -k2 -n | head -1 | cut -d, -f1)
+echo "using GPU $CUDA_VISIBLE_DEVICES"
+nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
+# OpenDialKG response generation for BLEU / Distinct-n, condition gemma_rag. Resumable: if killed, just qsub again (once).
+python odgen.py --data-dir . --out-dir $HOME/crs_out/odgen_gemma_rag --condition gemma_rag

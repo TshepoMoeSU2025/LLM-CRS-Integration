@@ -1,0 +1,18 @@
+#!/bin/bash
+#PBS -N odrr_qmem0
+#PBS -l select=1:ncpus=4:mem=32GB:ngpus=1:Qlist=ee
+#PBS -l walltime=12:00:00
+#PBS -j oe
+#PBS -o odrr_qwen_mem_s0.log
+cd $PBS_O_WORKDIR
+source $HOME/venv_crs/bin/activate
+export HF_HOME=$HOME/hf_cache
+export HF_HUB_OFFLINE=1
+export TRANSFORMERS_OFFLINE=1
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+sleep 0
+export CUDA_VISIBLE_DEVICES=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits | sort -t, -k2 -n | head -1 | cut -d, -f1)
+echo "using GPU $CUDA_VISIBLE_DEVICES"
+nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
+# Memory arm, Qwen2.5-7B-Instruct (4-bit), quarter 0 of 4 of the instances NOT already done on Colab (288 done there). Resumable: if killed, just qsub again.
+python odrr_hpc.py --data-dir $HOME/crs_data --out-dir $HOME/crs_out/odrr_qwen_mem_s0 --model Qwen/Qwen2.5-7B-Instruct --model-path $HOME/qwen_local/Qwen2.5-7B-Instruct --arm memory --shard 0/4 --tag-suffix _cl0of4 --skip-from $HOME/crs_in/colab_memory_partial.jsonl
