@@ -1,0 +1,23 @@
+# Starting environment for LLM runs; not a tested lockfile.
+# Use the install cells and recorded platform versions for each experiment.
+transformers==4.46.3
+bitsandbytes>=0.46.1
+accelerate
+sentencepiece
+huggingface_hub
+torch
+sentence-transformers
+faiss-cpu
+rapidfuzz
+pandas
+numpy
+scipy
+nltk
+matplotlib
+openpyxl
+scikit-learn
+nbformat
+# CRSLab/KBRD on ReDial needs a separate legacy environment; see its README.
+
+# Statistical analysis dependency
+statsmodels
